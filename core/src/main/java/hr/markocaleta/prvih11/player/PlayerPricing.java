@@ -5,14 +5,14 @@ import java.math.RoundingMode;
 
 public final class PlayerPricing {
 
-    private static final int BASELINE_RATING = 50;
+    private static final int BASELINE_RATING = 60;
     private static final double MIN_PRICE = 4.0;
 
     private PlayerPricing() {}
 
     public static BigDecimal priceFor(Position position, int rating) {
 
-        double bonus = (rating - BASELINE_RATING) / 10.0;
+        double bonus = (rating - BASELINE_RATING) / 5.0;
 
         double price = basePrice(position) + bonus;
 
