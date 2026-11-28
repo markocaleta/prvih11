@@ -1,14 +1,12 @@
 package hr.markocaleta.prvih11.seed;
 
-import hr.markocaleta.prvih11.competition.Club;
-import hr.markocaleta.prvih11.competition.Competition;
-import hr.markocaleta.prvih11.competition.Season;
-import hr.markocaleta.prvih11.competition.SeasonMode;
+import hr.markocaleta.prvih11.competition.*;
 import hr.markocaleta.prvih11.player.Player;
 import hr.markocaleta.prvih11.player.PlayerPricing;
 import hr.markocaleta.prvih11.player.Position;
 
 import java.math.BigDecimal;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -43,16 +41,33 @@ public final class LeagueGenerator {
     private static final int RATING_SPREAD = 7;
     private static final int MIN_RATING = 45;
     private static final int MAX_RATING = 90;
+    private static final int CYCLES = 4;
+    private static final ZoneId ZAGREB = ZoneId.of("Europe/Zagreb");
+
+    private static final List<KickoffSlot> SLOTS = List.of(
+            new KickoffSlot(0, LocalTime.of(15, 0)),
+            new KickoffSlot(0, LocalTime.of(17, 30)),
+            new KickoffSlot(0, LocalTime.of(20, 0)),
+            new KickoffSlot(1, LocalTime.of(15, 0)),
+            new KickoffSlot(1, LocalTime.of(17, 30))
+    );
 
     private final Random random;
 
-    private record ClubTemplate(String name, String shortName) {}
+    private record ClubTemplate(String name, String shortName) {
+    }
+
+    private record KickoffSlot(int dayOffset, LocalTime time) {
+    }
 
     public LeagueGenerator(long seed) {
         this.random = new Random(seed);
     }
 
-    public GeneratedLeague generate() {
+    public GeneratedLeague generate(LocalDate firstMatchday) {
+        if (firstMatchday.getDayOfWeek() != DayOfWeek.SATURDAY) {
+            throw new IllegalArgumentException("First matchday must be a Saturday, got " + firstMatchday);
+        }
 
         Competition competition = new Competition("Fictional League", new BigDecimal("100.0"), 3);
         Season season = new Season(competition, "2026/27", SeasonMode.SIMULATED);
@@ -71,7 +86,27 @@ public final class LeagueGenerator {
             addPlayers(club, Position.FWD, 6, clubStrength, players);
         }
 
-        return new GeneratedLeague(competition, season, clubs, players);
+        List<Round<Club>> rounds = RoundRobinScheduler.schedule(clubs, CYCLES);
+        List<Gameweek> gameweeks = new ArrayList<>();
+        List<Match> matches = new ArrayList<>();
+
+        for (int i = 0; i < rounds.size(); i++) {
+            List<Pairing<Club>> pairingList = rounds.get(i).matches();
+            LocalDate saturday = firstMatchday.plusWeeks(i);
+            Instant firstKickoff = ZonedDateTime.of(saturday, SLOTS.getFirst().time(), ZAGREB).toInstant();
+            Gameweek gameweek = new Gameweek(season, i + 1, firstKickoff.minus(Duration.ofHours(1)));
+            gameweeks.add(gameweek);
+
+            for (int j = 0; j < pairingList.size(); j++) {
+                KickoffSlot slot = SLOTS.get(j);
+                LocalDate day = saturday.plusDays(slot.dayOffset());
+                Instant kickoff = ZonedDateTime.of(day, slot.time(), ZAGREB).toInstant();
+                Pairing<Club> pairing = pairingList.get(j);
+                matches.add(new Match(gameweek, pairing.home(), pairing.away(), kickoff));
+            }
+        }
+
+        return new GeneratedLeague(competition, season, clubs, players, gameweeks, matches);
     }
 
     private void addPlayers(Club club, Position position, int count, int clubStrength, List<Player> players) {
