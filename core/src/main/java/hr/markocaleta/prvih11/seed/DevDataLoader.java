@@ -2,6 +2,9 @@ package hr.markocaleta.prvih11.seed;
 
 import hr.markocaleta.prvih11.competition.*;
 import hr.markocaleta.prvih11.player.PlayerRepository;
+import hr.markocaleta.prvih11.user.AppUser;
+import hr.markocaleta.prvih11.user.AppUserRepository;
+import hr.markocaleta.prvih11.user.DemoCurrentUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -32,10 +35,13 @@ public class DevDataLoader implements ApplicationRunner {
     private final GameweekRepository gameweekRepository;
     private final MatchRepository matchRepository;
     private final Clock clock;
+    private final AppUserRepository appUserRepository;
 
     @Override
     @Transactional
     public void run(@NonNull ApplicationArguments args) {
+        createDemoUserIfMissing();
+
         if (competitionRepository.existsByName(LEAGUE_NAME)) {
             log.info("{} already exists, skipping generation", LEAGUE_NAME);
             return;
@@ -54,5 +60,13 @@ public class DevDataLoader implements ApplicationRunner {
         log.info("Generated {}: {} clubs, {} players, {} gameweeks, {} matches",
                 LEAGUE_NAME, league.clubs().size(), league.players().size(),
                 league.gameweeks().size(), league.matches().size());
+    }
+
+    private void createDemoUserIfMissing() {
+        if(appUserRepository.existsByUsername(DemoCurrentUser.DEMO_USERNAME)) {
+            return;
+        }
+        appUserRepository.save(new AppUser(DemoCurrentUser.DEMO_USERNAME, "{noop}demo"));
+        log.info("Created demo user");
     }
 }

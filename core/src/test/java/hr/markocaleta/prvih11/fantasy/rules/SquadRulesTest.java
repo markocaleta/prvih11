@@ -1,9 +1,5 @@
-package hr.markocaleta.prvih11.fantays.rules;
+package hr.markocaleta.prvih11.fantasy.rules;
 
-import hr.markocaleta.prvih11.fantasy.rules.SquadLimits;
-import hr.markocaleta.prvih11.fantasy.rules.SquadPick;
-import hr.markocaleta.prvih11.fantasy.rules.SquadRules;
-import hr.markocaleta.prvih11.fantasy.rules.SquadViolation;
 import hr.markocaleta.prvih11.player.Position;
 import org.junit.jupiter.api.Test;
 
