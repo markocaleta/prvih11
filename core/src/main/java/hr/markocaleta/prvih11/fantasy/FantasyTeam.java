@@ -38,14 +38,24 @@ public class FantasyTeam {
     private Set<SquadSlot> squad = new HashSet<>();
 
     public FantasyTeam(AppUser user, Season season, String name, Set<SquadSlot> squad) {
+        requireDistinctPlayers(squad);
         this.user = user;
         this.season = season;
         this.name = name;
+        this.squad.addAll(squad);
+    }
+
+    public void replaceSquad(Set<SquadSlot> newSquad) {
+        requireDistinctPlayers(newSquad);
+        squad.clear();
+        squad.addAll(newSquad);
+    }
+
+    private static void requireDistinctPlayers(Set<SquadSlot> squad) {
         long distinctPlayers = squad.stream().map(SquadSlot::playerId).distinct().count();
         if (distinctPlayers != squad.size()) {
             throw new IllegalArgumentException("A player can appear only once in the squad");
         }
-        this.squad.addAll(squad);
     }
 
     public Set<SquadSlot> getSquad() {

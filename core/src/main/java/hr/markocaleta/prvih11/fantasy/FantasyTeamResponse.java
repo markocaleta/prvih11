@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public record FantasyTeamResponse(Long id, String name, List<SquadPlayerResponse> squad) {
+public record FantasyTeamResponse(Long id, String name, long version, List<SquadPlayerResponse> squad) {
 
     public record SquadPlayerResponse(PlayerResponse player, boolean starter) {}
 
@@ -25,6 +25,6 @@ public record FantasyTeamResponse(Long id, String name, List<SquadPlayerResponse
                         .thenComparing(entry -> entry.player.id()))
                 .toList();
 
-        return new FantasyTeamResponse(team.getId(), team.getName(), squad);
+        return new FantasyTeamResponse(team.getId(), team.getName(), team.getVersion(), squad);
     }
 }

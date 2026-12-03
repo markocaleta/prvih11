@@ -42,8 +42,52 @@ public class FantasyTeamService {
             throw new ConflictException("You already have a team in this season");
         }
 
-        List<Long> playerIds = request.squad().stream()
-                .map(CreateTeamRequest.SquadEntry::playerId)
+        List<Player> players = loadValidSquad(request.squad(), season);
+
+        FantasyTeam team = fantasyTeamRepository.save(new FantasyTeam(user, season, request.name(), toSlots(request.squad())));
+        return FantasyTeamResponse.from(team, players);
+    }
+
+    @Transactional
+    public FantasyTeamResponse getMine(Long seasonId) {
+        AppUser user = currentUser.get();
+        FantasyTeam team = findOwnTeam(user, seasonId);
+        List<Long> playerIds = team.getSquad().stream().map(SquadSlot::playerId).toList();
+        List<Player> players = playerRepository.findByIdInAndClubCompetitionId(
+                playerIds, team.getSeason().getCompetition().getId());
+
+        return FantasyTeamResponse.from(team, players);
+    }
+
+    @Transactional
+    public FantasyTeamResponse updateSquad(UpdateSquadRequest request) {
+        AppUser user = currentUser.get();
+        FantasyTeam team = findOwnTeam(user, request.seasonId());
+
+        if (team.getVersion() != request.version()) {
+            throw new ConflictException("Your team was changed in the meantime. Reload it and try again.");
+        }
+
+        List<Player> players = loadValidSquad(request.squad(), team.getSeason());
+        team.replaceSquad(toSlots(request.squad()));
+        fantasyTeamRepository.flush();
+        return FantasyTeamResponse.from(team, players);
+    }
+
+    private SquadPick toPick(SquadEntryRequest entry, Map<Long, Player> playersById) {
+        Player player = playersById.get(entry.playerId());
+        return new SquadPick(player.getId(), player.getPosition(),
+                player.getClub().getId(), player.getPrice(), entry.starter());
+    }
+
+    private FantasyTeam findOwnTeam(AppUser user, Long seasonId) {
+        return fantasyTeamRepository.findByUserIdAndSeasonId(user.getId(), seasonId)
+                .orElseThrow(() -> new NotFoundException("You dont have a team in this season"));
+    }
+
+    private List<Player> loadValidSquad(List<SquadEntryRequest> entries, Season season) {
+        List<Long> playerIds = entries.stream()
+                .map(SquadEntryRequest::playerId)
                 .distinct()
                 .toList();
 
@@ -60,7 +104,7 @@ public class FantasyTeamService {
             throw new NotFoundException("Players not found in this competition: " + missingIds);
         }
 
-        List<SquadPick> picks = request.squad().stream()
+        List<SquadPick> picks = entries.stream()
                 .map(entry -> toPick(entry, playersById))
                 .toList();
 
@@ -72,17 +116,12 @@ public class FantasyTeamService {
             throw new SquadRuleViolationException(violations);
         }
 
-        Set<SquadSlot> squad = request.squad().stream()
-                .map(entry -> new SquadSlot(entry.playerId(), entry.starter()))
-                .collect(Collectors.toSet());
-
-        FantasyTeam team = fantasyTeamRepository.save(new FantasyTeam(user, season, request.name(), squad));
-        return FantasyTeamResponse.from(team, players);
+        return players;
     }
 
-    private SquadPick toPick(CreateTeamRequest.SquadEntry entry, Map<Long, Player> playersById) {
-        Player player = playersById.get(entry.playerId());
-        return new SquadPick(player.getId(), player.getPosition(),
-                player.getClub().getId(), player.getPrice(), entry.starter());
+    private Set<SquadSlot> toSlots(List<SquadEntryRequest> entries) {
+        return entries.stream()
+                .map(entry -> new SquadSlot(entry.playerId(), entry.starter()))
+                .collect(Collectors.toSet());
     }
 }

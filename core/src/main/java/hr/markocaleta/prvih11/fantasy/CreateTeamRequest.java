@@ -10,7 +10,4 @@ import java.util.List;
 public record CreateTeamRequest(
         @NotNull Long seasonId,
         @NotBlank @Size(max = 100) String name,
-        @NotNull List<@NotNull @Valid SquadEntry> squad) {
-
-    public record SquadEntry(@NotNull Long playerId, boolean starter) {}
-}
+        @NotNull List<@NotNull @Valid SquadEntryRequest> squad) {}

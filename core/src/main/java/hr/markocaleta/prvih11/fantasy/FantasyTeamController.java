@@ -17,4 +17,14 @@ public class FantasyTeamController {
     public FantasyTeamResponse create(@Valid @RequestBody CreateTeamRequest request) {
         return fantasyTeamService.create(request);
     }
+
+    @GetMapping("/me")
+    public FantasyTeamResponse getMine(@RequestParam Long seasonId) {
+        return fantasyTeamService.getMine(seasonId);
+    }
+
+    @PutMapping("/me/squad")
+    public FantasyTeamResponse updateSquad(@Valid @RequestBody UpdateSquadRequest request) {
+        return fantasyTeamService.updateSquad(request);
+    }
 }
