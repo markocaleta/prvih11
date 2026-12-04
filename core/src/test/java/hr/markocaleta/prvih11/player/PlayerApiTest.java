@@ -1,24 +1,14 @@
 package hr.markocaleta.prvih11.player;
 
-import hr.markocaleta.prvih11.TestcontainersConfiguration;
+import hr.markocaleta.prvih11.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {
-        "logging.level.org.hibernate.SQL=info",
-        "prvih11.scheduling.enabled=false"
-})
-@AutoConfigureMockMvc
-@ActiveProfiles("dev")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class PlayerApiTest {
 
     @Autowired

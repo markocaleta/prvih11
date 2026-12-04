@@ -1,15 +1,13 @@
 package hr.markocaleta.prvih11.fantasy;
 
-import hr.markocaleta.prvih11.TestcontainersConfiguration;
+import hr.markocaleta.prvih11.IntegrationTest;
+import hr.markocaleta.prvih11.TestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,25 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static hr.markocaleta.prvih11.TestFixtures.VALID_SQUAD;
 
-@SpringBootTest(properties = {
-        "logging.level.org.hibernate.SQL=info",
-        "prvih11.scheduling.enabled=false"
-})
-@AutoConfigureMockMvc
-@ActiveProfiles("dev")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class FantasyTeamApiTest {
-
-    private static final List<SquadEntryRequest> VALID_SQUAD = List.of(
-            new SquadEntryRequest(1L, true), new SquadEntryRequest(26L, false),
-            new SquadEntryRequest(4L, true), new SquadEntryRequest(29L, true),
-            new SquadEntryRequest(54L, true), new SquadEntryRequest(79L, true),
-            new SquadEntryRequest(104L, false), new SquadEntryRequest(12L, true),
-            new SquadEntryRequest(37L, true), new SquadEntryRequest(62L, true),
-            new SquadEntryRequest(87L, true), new SquadEntryRequest(112L, false),
-            new SquadEntryRequest(70L, true), new SquadEntryRequest(95L, true),
-            new SquadEntryRequest(120L, false));
 
     @Autowired
     MockMvcTester mvc;
@@ -44,11 +27,11 @@ class FantasyTeamApiTest {
     JsonMapper jsonMapper;
 
     @Autowired
-    FantasyTeamRepository fantasyTeamRepository;
+    JdbcTemplate jdbc;
 
     @BeforeEach
-    void deleteTeams() {
-        fantasyTeamRepository.deleteAll();
+    void resetData() {
+        TestFixtures.resetFantasyData(jdbc);
     }
 
     @Test
