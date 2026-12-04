@@ -2,9 +2,7 @@ package hr.markocaleta.prvih11.fantasy;
 
 import hr.markocaleta.prvih11.common.ConflictException;
 import hr.markocaleta.prvih11.common.NotFoundException;
-import hr.markocaleta.prvih11.competition.Competition;
-import hr.markocaleta.prvih11.competition.Season;
-import hr.markocaleta.prvih11.competition.SeasonRepository;
+import hr.markocaleta.prvih11.competition.*;
 import hr.markocaleta.prvih11.fantasy.rules.SquadLimits;
 import hr.markocaleta.prvih11.fantasy.rules.SquadPick;
 import hr.markocaleta.prvih11.fantasy.rules.SquadRules;
@@ -17,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +31,8 @@ public class FantasyTeamService {
     private final SeasonRepository seasonRepository;
     private final PlayerRepository playerRepository;
     private final CurrentUser currentUser;
+    private final GameweekRepository gameweekRepository;
+    private final Clock clock;
 
     @Transactional
     public FantasyTeamResponse create(CreateTeamRequest request) {
@@ -38,6 +40,9 @@ public class FantasyTeamService {
 
         Season season = seasonRepository.findById(request.seasonId())
                 .orElseThrow(() -> new NotFoundException("Season not found: " + request.seasonId()));
+
+        requireOpenGameweek(season);
+
         if (fantasyTeamRepository.existsByUserIdAndSeasonId(user.getId(), season.getId())) {
             throw new ConflictException("You already have a team in this season");
         }
@@ -63,6 +68,8 @@ public class FantasyTeamService {
     public FantasyTeamResponse updateSquad(UpdateSquadRequest request) {
         AppUser user = currentUser.get();
         FantasyTeam team = findOwnTeam(user, request.seasonId());
+
+        requireOpenGameweek(team.getSeason());
 
         if (team.getVersion() != request.version()) {
             throw new ConflictException("Your team was changed in the meantime. Reload it and try again.");
@@ -123,5 +130,16 @@ public class FantasyTeamService {
         return entries.stream()
                 .map(entry -> new SquadSlot(entry.playerId(), entry.starter()))
                 .collect(Collectors.toSet());
+    }
+
+    private void requireOpenGameweek(Season season) {
+        Gameweek gameweek = gameweekRepository
+                .findFirstBySeasonIdAndStatusOrderByNumberAsc(season.getId(), GameweekStatus.OPEN)
+                .orElseThrow(() -> new ConflictException("This season has no open gameweeks"));
+        if(!Instant.now(clock).isBefore(gameweek.getDeadline())) {
+            throw new ConflictException(
+                    "The deadline for gameweek %d has passed. Changes will open for the next gameweek shortly."
+                            .formatted(gameweek.getNumber()));
+        }
     }
 }
