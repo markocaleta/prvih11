@@ -10,7 +10,8 @@ choose your starting XI and collect points each gameweek.
 
 ## Tech stack
 
-Java 25 · Spring Boot 4.2 · PostgreSQL 17 · Flyway · Hibernate · Testcontainers · JUnit 5 · springdoc-openapi · GitHub Actions
+Java 25 · Spring Boot 4.2 · PostgreSQL 17 · Flyway · Hibernate · Testcontainers · JUnit 5 · springdoc-openapi · GitHub
+Actions
 
 ## Status
 
@@ -20,7 +21,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 17 · Flyway · Hibernate · Testcontai
 - ✅ REST API: player search, clubs, next gameweek, create and update fantasy team
 - ✅ Error handling with RFC 9457 Problem Details
 - ✅ Integration tests against a real PostgreSQL (Testcontainers)
-- ⏳ Gameweek deadlines and locking
+- ✅ Gameweek deadlines: pessimistic locking and lineup snapshots, with concurrency tests
 - ⏳ Authentication (JWT)
 - ⏳ Real HNL data import
 - ⏳ Match simulation and live scoring with Kafka
@@ -40,19 +41,23 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 17 · Flyway · Hibernate · Testcontai
   sortable fields.
 - **Deterministic seed data.** The league generator is seeded, so every run produces
   the same league and tests are reproducible.
+- **Deadline-safe locking.** At the deadline a scheduled job takes a `FOR UPDATE` lock on the
+  gameweek and snapshots all squads; squad changes hold a `FOR SHARE` lock on the same row,
+  so a change is either fully in the snapshot or applies to the next gameweek. Covered by
+  tests that run concurrent threads against a real PostgreSQL database.
 
 ## API
 
 With the app running, the API docs are at `http://localhost:8080/swagger-ui.html`.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/players` | Search players (position, club, price, rating; paginated) |
-| GET | `/api/clubs` | List clubs |
-| GET | `/api/gameweeks/next` | Next gameweek with fixtures |
-| POST | `/api/teams` | Create a fantasy team |
-| GET | `/api/teams/me?seasonId=` | Get your team |
-| PUT | `/api/teams/me/squad` | Replace your squad |
+| Method | Endpoint                  | Description                                               |
+|--------|---------------------------|-----------------------------------------------------------|
+| GET    | `/api/players`            | Search players (position, club, price, rating; paginated) |
+| GET    | `/api/clubs`              | List clubs                                                |
+| GET    | `/api/gameweeks/next`     | Next gameweek with fixtures                               |
+| POST   | `/api/teams`              | Create a fantasy team                                     |
+| GET    | `/api/teams/me?seasonId=` | Get your team                                             |
+| PUT    | `/api/teams/me/squad`     | Replace your squad                                        |
 
 ## Running locally
 
