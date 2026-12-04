@@ -18,7 +18,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "logging.level.org.hibernate.SQL=info")
+@SpringBootTest(properties = {
+        "logging.level.org.hibernate.SQL=info",
+        "prvih11.scheduling.enabled=false"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @Import(TestcontainersConfiguration.class)

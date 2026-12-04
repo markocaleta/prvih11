@@ -136,7 +136,7 @@ public class FantasyTeamService {
         Gameweek gameweek = gameweekRepository
                 .findFirstBySeasonIdAndStatusOrderByNumberAsc(season.getId(), GameweekStatus.OPEN)
                 .orElseThrow(() -> new ConflictException("This season has no open gameweeks"));
-        if(!Instant.now(clock).isBefore(gameweek.getDeadline())) {
+        if (!Instant.now(clock).isBefore(gameweek.getDeadline())) {
             throw new ConflictException(
                     "The deadline for gameweek %d has passed. Changes will open for the next gameweek shortly."
                             .formatted(gameweek.getNumber()));

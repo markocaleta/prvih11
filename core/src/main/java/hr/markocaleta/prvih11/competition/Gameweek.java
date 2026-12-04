@@ -35,4 +35,11 @@ public class Gameweek {
         this.deadline = deadline;
         this.status = GameweekStatus.OPEN;
     }
+
+    public void lock() {
+        if(status != GameweekStatus.OPEN) {
+            throw new IllegalStateException("Only an open gameweek can be locked, this one is " + status);
+        }
+        this.status = GameweekStatus.LOCKED;
+    }
 }
